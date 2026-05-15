@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>Airbridge 모니터링 시스템 — 마케팅팀 공유</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #e2e8f0;
+    --accent: #1e40af;
+    --accent-soft: #dbeafe;
+    --crit: #dc2626;
+    --warn: #ca8a04;
+    --info: #2563eb;
+    --ok: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #1e293b;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .deck { padding: 32px 0; }
+  .slide {
+    width: 1280px;
+    height: 720px;
+    margin: 24px auto;
+    background: var(--panel);
+    color: var(--ink);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    padding: 56px 64px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    page-break-after: always;
+  }
+  .slide.cover {
+    background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+    color: #fff;
+    justify-content: center;
+  }
+  .slide.cover h1 { font-size: 56px; margin: 0 0 16px; line-height: 1.1; }
+  .slide.cover p.lead { font-size: 22px; opacity: 0.85; margin: 0 0 40px; max-width: 900px; }
+  .slide.cover .meta { font-size: 14px; opacity: 0.6; }
+  .slide h2 {
+    font-size: 30px;
+    margin: 0 0 8px;
+    color: var(--ink);
+    border-left: 6px solid var(--accent);
+    padding-left: 16px;
+    line-height: 1.2;
+  }
+  .slide .sub {
+    color: var(--muted);
+    margin: 0 0 28px;
+    font-size: 15px;
+    padding-left: 22px;
+  }
+  .slide .content { flex: 1; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .card {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    display: flex; flex-direction: column;
+    min-height: 0;
+  }
+  .card h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card p, .card li { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 4px 0; }
+  .card ul { margin: 4px 0 0; padding-left: 18px; }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .badge.crit { background: #fee2e2; color: var(--crit); }
+  .badge.warn { background: #fef3c7; color: var(--warn); }
+  .badge.info { background: #dbeafe; color: var(--info); }
+  .badge.ok   { background: #dcfce7; color: var(--ok); }
+  .badge.neutral { background: #e2e8f0; color: var(--muted); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th, td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th { color: var(--muted); font-weight: 600; background: #f8fafc; }
+  td.metric { font-weight: 600; color: var(--ink); }
+  td.cond { color: var(--muted); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    align-items: center;
+  }
+  .step {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 14px 8px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .step small { display: block; font-weight: 400; color: var(--muted); margin-top: 4px; font-size: 11px; }
+  .arrow { text-align: center; color: var(--accent); font-size: 20px; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    background: #e2e8f0;
+    color: var(--ink);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+  }
+  .channel {
+    border-left: 6px solid var(--line);
+    padding: 14px 18px;
+    background: #f8fafc;
+    border-radius: 0 10px 10px 0;
+  }
+  .channel.crit { border-color: var(--crit); background: #fef2f2; }
+  .channel.warn { border-color: var(--warn); background: #fefce8; }
+  .channel.info { border-color: var(--info); background: #eff6ff; }
+  .channel h4 { margin: 0 0 4px; font-size: 16px; }
+  .channel p  { margin: 0; color: var(--muted); font-size: 13px; }
+  .footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--muted);
+  }
+  .kpi {
+    text-align: center;
+    padding: 14px 8px;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .kpi b { display: block; font-size: 24px; color: var(--accent); }
+  .kpi span { font-size: 12px; color: var(--muted); }
+  .note {
+    background: #fef3c7;
+    border-left: 4px solid var(--warn);
+    color: #713f12;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .icon { font-size: 20px; }
+
+  @media print {
+    html, body { background: white; }
+    .deck { padding: 0; }
+    .slide {
+      margin: 0;
+      box-shadow: none;
+      border-radius: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- 1: Cover -->
+<section class="slide cover">
+  <h1>Airbridge 모니터링 시스템</h1>
+  <p class="lead">매 2시간마다 광고 데이터를 자동 분석해 이상 신호와 정기 리포트를 Slack으로 보내드립니다.</p>
+  <p class="meta">마케팅팀 공유 · 2026.05 기준 · R팀</p>
+</section>
+
+<!-- 2: How it works -->
+<section class="slide">
+  <h2>어떻게 동작하나요</h2>
+  <p class="sub">사람이 매일 대시보드를 보지 않아도, Slack으로 알림이 자동 도착합니다.</p>
+  <div class="content">
+    <div class="flow">
+      <div class="step">2시간 주기 트리거<small>cron / 스케줄러</small></div>
+      <div class="arrow">→</div>
+      <div class="step">Airbridge<br/>데이터 수집<small>4개 관점 병렬</small></div>
+      <div class="arrow">→</div>
+      <div class="step">이상 탐지 +<br/>추세 + 매체 비교<small>분석 파이프라인</small></div>
+    </div>
+    <div style="text-align:center; color: var(--accent); font-size: 24px; margin: 4px 0;">↓</div>
+    <div class="flow">
+      <div class="step">심각도 분류<small>Critical / Warning / Info</small></div>
+      <div class="arrow">→</div>
+      <div class="step">Slack 자동 발송<small>채널별 라우팅</small></div>
+      <div class="arrow">→</div>
+      <div class="step">정기 리포트<small>4h / 일 / 주 / 월</small></div>
+    </div>
+    <div class="grid-4" style="margin-top: 18px;">
+      <div class="kpi"><b>2h</b><span>수집 주기</span></div>
+      <div class="kpi"><b>4축</b><span>모니터링 관점</span></div>
+      <div class="kpi"><b>14</b><span>자동 알림 룰</span></div>
+      <div class="kpi"><b>4종</b><span>정기 리포트</span></div>
+    </div>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>2 / 12</span></div>
+</section>
+
+<!-- 3: 4-axis monitoring -->
+<section class="slide">
+  <h2>4가지 모니터링 관점</h2>
+  <p class="sub">한 캠페인을 4개 각도에서 동시에 점검해, 한 축에선 안 보이는 문제도 잡습니다.</p>
+  <div class="content grid-2">
+    <div class="card">
+      <h3>🎯 UA — 퍼포먼스 매체</h3>
+      <p>facebook · google · tiktok · moloco · appier · apple search ads</p>
+      <p><b>지표:</b> CPI, CTR, CVR, PUR, D1/D7/D30 ROAS, LTV(D180) 예측</p>
+    </div>
+    <div class="card">
+      <h3>📰 BR — 브랜드 매체</h3>
+      <p>네이버 검색광고 · 카카오 · 유튜브 등 비-UA 채널</p>
+      <p><b>지표:</b> 노출, 클릭, 캠페인별 비용, D7 리텐션</p>
+    </div>
+    <div class="card">
+      <h3>🎨 Creative — 소재</h3>
+      <p>매체 내 광고 소재 단위 추적</p>
+      <p><b>지표:</b> CTR 변화율, 피로도 점수, 수명, 노출량</p>
+    </div>
+    <div class="card">
+      <h3>💼 Media — 매체 종합</h3>
+      <p>매체 × OS 단위 등급화 (A ~ D)</p>
+      <p><b>지표:</b> 비용 점유율, D7/D30/D180 ROAS, 효율 등급, 순위</p>
+    </div>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>3 / 12</span></div>
+</section>
+
+<!-- 4: Slack channels -->
+<section class="slide">
+  <h2>Slack 알림 — 채널 분리</h2>
+  <p class="sub">심각도에 따라 알림 채널이 분리됩니다. 노이즈는 줄이고 중요 신호는 놓치지 않게.</p>
+  <div class="content">
+    <div class="channel crit">
+      <h4>🔴 #r팀-airbridge-mcp-critical</h4>
+      <p>즉시 대응 필요 · 1시간 dedup · 야간 무관 발송 (트래킹 장애, 매체 효율 급락 등)</p>
+    </div>
+    <div class="channel warn">
+      <h4>🟡 #r팀-airbridge-mcp-warning</h4>
+      <p>모니터링 필요 · 6시간 dedup · 야간엔 모아두었다가 디제스트로 (CPI 변동, 피로도, SAN 만료 등)</p>
+    </div>
+    <div class="channel info">
+      <h4>ℹ️ #r팀-airbridge-mcp-info</h4>
+      <p>정기 리포트 · 4시간 디제스트 · 일간/주간/월간 종합 리포트</p>
+    </div>
+    <div class="note" style="margin-top: 12px;">
+      <b>중복 방지(dedup):</b> 같은 이슈가 단시간에 반복되면 자동으로 1회만 발송 — Slack 폭주 방지
+    </div>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>4 / 12</span></div>
+</section>
+
+<!-- 5: Critical rules -->
+<section class="slide">
+  <h2><span class="badge crit">Critical</span> 룰 — 즉시 대응</h2>
+  <p class="sub">발화 시 1시간 내 확인 필요. 매출/예산 직결 사안 위주.</p>
+  <div class="content">
+    <table>
+      <tr><th>관점</th><th>메트릭</th><th>조건</th><th>의미</th></tr>
+      <tr><td>UA</td><td class="metric">CPI 급등</td><td class="cond">Z-score &gt; 2.0 (베이스라인 30일)</td><td>입찰·타겟팅 점검</td></tr>
+      <tr><td>UA</td><td class="metric">D7 ROAS 미달</td><td class="cond">&lt; 5% &amp; 비용 &gt; ₩100K</td><td>단기 회수 부진 — 캠페인 OFF 검토</td></tr>
+      <tr><td>UA</td><td class="metric">D30 ROAS 미달</td><td class="cond">&lt; 20% &amp; 비용 &gt; ₩100K</td><td>30일 회수 실패 — 매체 효율 재평가</td></tr>
+      <tr><td>UA</td><td class="metric">전체 매출 0</td><td class="cond">revenue = 0 &amp; 비용 &gt; ₩20K</td><td>트래킹 장애 의심</td></tr>
+      <tr><td>Creative</td><td class="metric">소재 피로도 High</td><td class="cond">Fatigue Score &lt; -0.5</td><td>소재 OFF / 교체 검토</td></tr>
+      <tr><td>Media</td><td class="metric">매체 등급 D</td><td class="cond">grade = D &amp; 비용 &gt; ₩100K</td><td>예산 대폭 축소 검토</td></tr>
+    </table>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>5 / 12</span></div>
+</section>
+
+<!-- 6: Warning + Info -->
+<section class="slide">
+  <h2><span class="badge warn">Warning</span> + <span class="badge info">Info</span> 룰 — 모니터링</h2>
+  <p class="sub">즉시 대응은 아니나 추세로 악화될 수 있는 신호.</p>
+  <div class="content">
+    <table>
+      <tr><th>관점</th><th>메트릭</th><th>조건</th><th>의미</th></tr>
+      <tr><td>UA</td><td class="metric">CPI 변동</td><td class="cond">1.5 &lt; Z ≤ 2.0</td><td>변동 모니터링</td></tr>
+      <tr><td>UA</td><td class="metric">PUR 저조</td><td class="cond">&lt; 1% &amp; installs &gt; 5K</td><td>결제 전환 점검</td></tr>
+      <tr><td>UA</td><td class="metric">iOS 매출 0</td><td class="cond">platform=iOS &amp; revenue=0 &amp; cost &gt; ₩10K</td><td>SKAN 점검</td></tr>
+      <tr><td>UA</td><td class="metric">어트리뷰션 누락</td><td class="cond">unattributed_cost &gt; 20%</td><td>트래킹 점검</td></tr>
+      <tr><td>UA</td><td class="metric">SAN 만료 임박/만료</td><td class="cond">period_end가 D-150 이후 / D-180 초과</td><td>매체사 콘솔 확인</td></tr>
+      <tr><td>BR</td><td class="metric">D7 리텐션 저조</td><td class="cond">&lt; 평균의 50%</td><td>트래픽 품질 저하</td></tr>
+      <tr><td>Creative</td><td class="metric">소재 피로도 Medium</td><td class="cond">-0.5 ≤ score &lt; -0.3 &amp; impressions &gt; 50K</td><td>교체 준비</td></tr>
+      <tr><td>Media</td><td class="metric">단일 매체 의존도</td><td class="cond">비중 &gt; 50% &amp; grade ∈ {C,D}</td><td>분산 검토</td></tr>
+      <tr><td>Media</td><td class="metric">매체 효율 격차 (Info)</td><td class="cond">top/bottom D180 ROAS ≥ 1.5배</td><td>예산 재배분 여지</td></tr>
+    </table>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>6 / 12</span></div>
+</section>
+
+<!-- 7: Reports -->
+<section class="slide">
+  <h2>정기 리포트 4종</h2>
+  <p class="sub">모두 Slack <code>#info</code> 채널로 자동 발송됩니다.</p>
+  <div class="content grid-2">
+    <div class="card">
+      <h3>🕐 4시간 디제스트</h3>
+      <p><b>시각:</b> 매일 09 / 13 / 17 / 21 KST</p>
+      <p><b>내용:</b> KPI(D1/D7 ROAS, CPI) vs 목표 ✅🟡🔴, 직전 4시간 신규 알림 요약</p>
+    </div>
+    <div class="card">
+      <h3>📊 일간 리포트</h3>
+      <p><b>시각:</b> 매일 09:00 KST</p>
+      <p><b>내용:</b> 전일 비용·설치·CPI·ROAS, 매체×OS 표, TYPE별(NU/RT/Pre-NU 등) 표, TOP 3 Critical 이슈</p>
+    </div>
+    <div class="card">
+      <h3>📈 주간 리포트</h3>
+      <p><b>시각:</b> 매주 월요일 09:00 KST</p>
+      <p><b>내용:</b> 일간 내용 + Cross-Channel Insights 5종 (예산 효율, OS 격차, 재배분 시뮬 등)</p>
+    </div>
+    <div class="card">
+      <h3>📅 월간 리포트</h3>
+      <p><b>시각:</b> 매월 1일 09:00 KST</p>
+      <p><b>내용:</b> 월간 누적 + 인사이트 + Raw CSV 첨부 (180일 이내)</p>
+    </div>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>7 / 12</span></div>
+</section>
+
+<!-- 8: Smart features 1 -->
+<section class="slide">
+  <h2>핵심 분석 기능 (1) — 추세 & LTV</h2>
+  <p class="sub">단발성 신호와 구조적 악화를 구분해서 알림합니다.</p>
+  <div class="content grid-2">
+    <div class="card">
+      <h3>📉 Promote-to-Critical (자동 격상)</h3>
+      <p>같은 이슈가 <b>3 사이클 이상 연속 악화 + 누적 변동률 &gt; 20%</b>면 Warning이 자동으로 Critical로 격상되어 critical 채널로 전환됩니다.</p>
+      <p>→ 일시적 변동은 조용히, 진짜 문제는 확실히.</p>
+    </div>
+    <div class="card">
+      <h3>🔮 LTV 예측 (D180 ROAS)</h3>
+      <p>D7/D30/D60/D90 다단계 가중 + 채널별 historical multiplier로 D180 ROAS를 추정.</p>
+      <p>→ <b>단기 ROAS만 보고 끄는 실수 방지.</b> 예: 단기엔 낮아도 retention이 좋은 채널은 유지 권고.</p>
+    </div>
+    <div class="card">
+      <h3>🎯 TYPE 자동 분류</h3>
+      <p>캠페인명에서 <b>NU / RT / Pre-NU / Boosting / Organic / Non-UA</b> 자동 추출.</p>
+      <p>→ 리포트의 TYPE별 표에서 타입별 효율 비교 가능.</p>
+    </div>
+    <div class="card">
+      <h3>🎚️ KPI 자동 비교</h3>
+      <p>디제스트마다 D1/D7 ROAS·CPI를 <b>목표값과 비교해 ✅/🟡/🔴 표시.</b></p>
+      <p>→ 목표값은 <code>config/kpi.yaml</code>에서 마케팅팀이 직접 조정 가능 (TYPE별 차등 지원).</p>
+    </div>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>8 / 12</span></div>
+</section>
+
+<!-- 9: Smart features 2 -->
+<section class="slide">
+  <h2>핵심 분석 기능 (2) — Cross-Channel Insights</h2>
+  <p class="sub">주간/월간 리포트에 매체 간 비교 인사이트 5종이 자동 포함됩니다.</p>
+  <div class="content grid-2">
+    <div class="card">
+      <h3>📊 예산 효율 분포</h3>
+      <p>상위 30% 매체의 예산 점유율 vs 하위 30%. 분포가 비효율적이면 재분배 권고.</p>
+    </div>
+    <div class="card">
+      <h3>🤝 UA-BR 시너지</h3>
+      <p>UA-BR 매체 조합 효과. BR 캠페인이 UA 효율에 영향을 주는 구간 식별.</p>
+    </div>
+    <div class="card">
+      <h3>⏳ 소재 수명</h3>
+      <p>매체별 평균 소재 피로도. 수명이 긴 매체엔 우수 소재 추가 노출 권고.</p>
+    </div>
+    <div class="card">
+      <h3>📱 OS 효율 격차</h3>
+      <p>iOS/Android 효율 비율. 격차 큰 매체엔 OS별 캠페인 분리 또는 SKAN 보정 권고.</p>
+    </div>
+    <div class="card" style="grid-column: span 2;">
+      <h3>💰 C/D 등급 재배분 시뮬</h3>
+      <p>C/D 등급 매체의 예산을 A/B 등급으로 30~50% 이전 시 <b>예상 매출 증가액을 자동 계산.</b> 의사결정 근거 제공.</p>
+    </div>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>9 / 12</span></div>
+</section>
+
+<!-- 10: Operational controls -->
+<section class="slide">
+  <h2>데이터 신뢰도 가드 & 운영 컨트롤</h2>
+  <p class="sub">잘못된 데이터로 잘못된 결정을 내리지 않도록 가드를 깔아둡니다.</p>
+  <div class="content grid-2">
+    <div class="card">
+      <h3>🛡️ SAN 만료 추적</h3>
+      <p>Facebook/Google/TikTok 등 SAN 채널의 D-180 만료 자동 감지. 만료 임박/만료 시 Warning 발송.</p>
+    </div>
+    <div class="card">
+      <h3>🔍 어트리뷰션 누락 감지</h3>
+      <p><code>(빈값)</code> 비율 &gt; 20% 시 알림. 매체 트래킹 설정 오류 조기 발견.</p>
+    </div>
+    <div class="card">
+      <h3>💱 통화 자동 환산</h3>
+      <p>USD ↔ KRW 자동 변환 (<code>APP_CURRENCY</code> env). 매체별 통화 다른 경우 collector 단계에서 통일.</p>
+    </div>
+    <div class="card">
+      <h3>🚫 DRY_RUN 모드</h3>
+      <p>알림 발송을 차단하고 콘솔 미리보기만. 임계값 변경 시 영향 검수, 긴급 차단에 사용.</p>
+    </div>
+    <div class="card">
+      <h3>🌙 조용한 시간 (Quiet Hours)</h3>
+      <p>Warning은 야간엔 모아두었다가 아침 디제스트로 발송. 야간 알림 폭주 방지.</p>
+    </div>
+    <div class="card">
+      <h3>⏱️ 타임아웃 방어</h3>
+      <p>전체 사이클 30분 / 컬렉터당 5분 제한. 초과 시 자동 알림 + 다음 사이클 정상 진행.</p>
+    </div>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>10 / 12</span></div>
+</section>
+
+<!-- 11: Status & limitations -->
+<section class="slide">
+  <h2>현재 운영 현황 & 알려진 제약</h2>
+  <p class="sub">상용 운영 전 마케팅팀 검수가 필요한 항목입니다.</p>
+  <div class="content grid-2">
+    <div class="card">
+      <h3>✅ 검증 완료</h3>
+      <ul>
+        <li><b>thestarlightkr</b> (더 스타라이트) — 2025-09 백필 테스트 통과</li>
+        <li>UA / Creative / Media 데이터 수집 정상</li>
+        <li>Slack 일간 + 주간 리포트 발송 검증 완료</li>
+        <li>분석 룰 14종 단위 테스트 + 회귀 스냅샷 통과</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>⚙️ 다른 앱 운영</h3>
+      <p>API 토큰만 교체하면 즉시 다른 앱으로 전환 가능 (relicheros, swrush, swcckr 등).</p>
+      <p><b>마케팅팀과 협의 필요:</b> 어떤 앱을 우선 전환할지.</p>
+    </div>
+    <div class="card">
+      <h3>⚠️ 데이터 제약</h3>
+      <ul>
+        <li>BR(리텐션) — <code>thestarlightkr</code>은 Airbridge 대시보드에서 시작 이벤트 미정의 상태 → 대시보드 설정 보완 필요</li>
+        <li>Raw CSV 첨부 — Airbridge 정책상 <b>180일 이내</b>만 다운로드 링크 첨부 가능</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>🔧 마케팅팀 의견 필요 항목</h3>
+      <ul>
+        <li>KPI 목표값 — D1/D7 ROAS, CPI 상한 (<code>config/kpi.yaml</code>)</li>
+        <li>알림 임계값 — 초기 1주일 soak 후 조정</li>
+        <li>채널 운영 방침 — 알림 받을 인원, 야간 발송 정책</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>R팀 · Airbridge 모니터링</span><span>11 / 12</span></div>
+</section>
+
+<!-- 12: Next steps -->
+<section class="slide cover" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
+  <h1 style="font-size: 44px;">다음 단계</h1>
+  <p class="lead" style="font-size: 20px;">
+    1️⃣ 마케팅팀 — KPI 목표값 검수 (<code>config/kpi.yaml</code>)<br/>
+    2️⃣ 운영 시작 후 1주 soak — 알림 발화량 측정<br/>
+    3️⃣ 임계값 튜닝 — false positive/negative 비율 보고 조정<br/>
+    4️⃣ 운영 전환 — DRY_RUN 해제 + 정식 채널 운영
+  </p>
+  <p class="meta">문의: mwlee@com2us.com · R팀 · Airbridge 모니터링</p>
+</section>
+
+</div>
+</body>
+</html>
